@@ -1,0 +1,49 @@
+# Keep the build context small and the prod image clean.
+
+# VCS
+.git
+.gitignore
+.gitattributes
+
+# IDE / editor
+.idea
+.vscode
+*.iml
+.editorconfig
+
+# Docker / compose (not needed inside the image)
+docker-compose*.yml
+compose*.yaml
+Dockerfile
+.dockerignore
+Makefile
+
+# Dependencies & build artifacts (reinstalled inside the image)
+vendor/
+node_modules/
+var/
+public/assets/
+public/bundles/
+assets/vendor/
+
+# Tests & QA tooling (excluded from the prod image)
+tests/
+phpunit.dist.xml
+phpunit.xml
+.phpunit.cache/
+phpstan.neon
+.php-cs-fixer.php
+.php-cs-fixer.cache
+
+# Local env overrides & secrets — never bake into an image
+.env.local
+.env.*.local
+.env.dev
+.env.prod
+
+# Misc
+*.log
+*.cache
+.DS_Store
+README*.md
+docs/

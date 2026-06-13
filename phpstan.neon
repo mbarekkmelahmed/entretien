@@ -1,0 +1,21 @@
+# PHPStan configuration
+# Requires: phpstan/phpstan, phpstan/extension-installer, phpstan/phpstan-symfony
+# (installed via `make tools-install`)
+
+parameters:
+    # Analysis level: 0 (loose) .. 10 (strict / max). Bump as the code hardens.
+    level: 6
+
+    paths:
+        - src
+
+    # Symfony service container for accurate type inference on get()/services.
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+
+    # Treat PHPDoc types as authoritative.
+    treatPhpDocTypesAsCertain: true
+
+    # Ignore the auto-generated DI container, etc.
+    excludePaths:
+        - src/Kernel.php

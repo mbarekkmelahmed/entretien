@@ -1,0 +1,51 @@
+# =====================================================================
+# FrankenPHP / Caddy configuration for Symfony
+# =====================================================================
+
+{
+	# Disable Caddy's admin API surface in containers unless explicitly enabled.
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		# Worker mode (optional, high performance).
+		# Enable by setting FRANKENPHP_CONFIG, e.g.:
+		#   FRANKENPHP_CONFIG=worker ./public/index.php
+		# (requires `composer require runtime/frankenphp-symfony`)
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$SERVER_NAME:localhost} {
+	# Compression
+	encode zstd br gzip
+
+	# Lightweight healthcheck endpoint (used by Docker HEALTHCHECK).
+	@healthz path /healthz
+	respond @healthz "OK" 200
+
+	log {
+		# Logs go to stdout/stderr so Docker can collect them.
+		output stdout
+		format {$CADDY_LOG_FORMAT:console}
+		level {$CADDY_LOG_LEVEL:INFO}
+	}
+
+	# Symfony document root.
+	root * /app/public
+
+	# Security headers (kept minimal; tune per project).
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy no-referrer-when-downgrade
+	}
+
+	# Serve real files (assets compiled by AssetMapper, etc.),
+	# fall back to Symfony's front controller (public/index.php)
+	# with pretty URLs. php_server also blocks access to dotfiles.
+	php_server {
+		# Try files then route everything else through index.php.
+		try_files {path} index.php
+	}
+}
