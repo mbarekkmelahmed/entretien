@@ -75,7 +75,7 @@ ENV APP_ENV=dev \
 ARG USER_ID=1000
 ARG GROUP_ID=1000
 
-RUN install-php-extensions xdebug
+#RUN install-php-extensions xdebug
 
 # Dev PHP overrides (relaxed opcache, larger limits, xdebug defaults).
 COPY docker/frankenphp/php.dev.ini   $PHP_INI_DIR/conf.d/zzz-app-dev.ini
