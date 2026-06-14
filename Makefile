@@ -22,6 +22,7 @@ APP_RUN             = $(DC) run --rm app
 PHP                 = $(APP) php
 COMPOSER            = $(APP) composer
 CONSOLE             = $(PHP) bin/console
+NODE_RUN            = $(DC) run --rm node sh -c
 
 # Pretty output
 GREEN  = \033[0;32m
@@ -31,7 +32,8 @@ NC     = \033[0m
 .DEFAULT_GOAL := help
 .PHONY: help dev prod build up start down stop restart logs bash shell \
         composer composer-install cache-clear migrations doctrine-migrate \
-        tools-install phpstan phpcsfixer phpcsfixer-fix test db-wait
+        tools-install phpstan phpcsfixer phpcsfixer-fix test db-wait \
+        assets-install assets-watch assets-dev assets-build
 
 ## ---------------------------------------------------------------------
 ## Help
@@ -44,8 +46,9 @@ help: ## Show this help
 ## ---------------------------------------------------------------------
 ## Environments
 ## ---------------------------------------------------------------------
-dev: build up composer-install cache-clear migrations ## Bootstrap & start the full DEV stack
-	@printf "$(GREEN)Dev stack ready → http://localhost:$${HTTP_PORT:-8080}  (Mailpit: http://localhost:$${MAILPIT_UI_PORT:-8025})$(NC)\n"
+dev: build up ## Build & start the full DEV stack (entrypoint runs deps/migrations/cache/assets)
+	@printf "$(GREEN)Dev stack starting → http://localhost:$${HTTP_PORT:-8080}  (Mailpit: http://localhost:$${MAILPIT_UI_PORT:-8026})$(NC)\n"
+	@printf "$(YELLOW)First boot compiles deps & assets — follow progress with: make logs$(NC)\n"
 
 prod: ## Build & start the PROD stack (detached)
 	$(COMPOSE) $(COMPOSE_PROD) up -d --build
@@ -89,6 +92,21 @@ cache-clear: ## Clear the Symfony cache
 migrations: ## Run Doctrine migrations  [alias: doctrine-migrate]
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
 doctrine-migrate: migrations
+
+## ---------------------------------------------------------------------
+## Assets — Webpack Encore + Stimulus
+## ---------------------------------------------------------------------
+assets-install: ## Install JS dependencies (npm install)
+	$(NODE_RUN) "npm install"
+
+assets-dev: ## Build assets once (development)
+	$(NODE_RUN) "npm run dev"
+
+assets-build: ## Build assets for production
+	$(NODE_RUN) "NODE_ENV=production npm run build"
+
+assets-watch: ## Watch & rebuild assets on change
+	$(NODE_RUN) "npm run watch"
 
 ## ---------------------------------------------------------------------
 ## Quality tooling (DEV only)

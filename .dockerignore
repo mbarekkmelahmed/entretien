@@ -18,13 +18,12 @@ Dockerfile
 .dockerignore
 Makefile
 
-# Dependencies & build artifacts (reinstalled inside the image)
+# Dependencies & build artifacts (reinstalled/recompiled inside the image)
 vendor/
 node_modules/
 var/
-public/assets/
+public/build/
 public/bundles/
-assets/vendor/
 
 # Tests & QA tooling (excluded from the prod image)
 tests/

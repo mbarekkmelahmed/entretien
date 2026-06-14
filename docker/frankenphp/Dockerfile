@@ -47,6 +47,14 @@ RUN install-php-extensions \
 COPY docker/frankenphp/php.ini       $PHP_INI_DIR/conf.d/zz-app.ini
 COPY docker/frankenphp/Caddyfile     /etc/caddy/Caddyfile
 
+# Container bootstrap entrypoint (db create, migrations, cache, assets).
+# Overriding ENTRYPOINT drops the base image's baked-in "frankenphp run",
+# so we set it back explicitly as the default CMD.
+COPY docker/frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+RUN chmod +x /usr/local/bin/docker-entrypoint
+ENTRYPOINT ["docker-entrypoint"]
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
+
 # Allow FrankenPHP to bind privileged ports (80/443) as a non-root user,
 # and let the runtime user write Caddy's data/config dirs.
 RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
@@ -54,8 +62,9 @@ RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
     && mkdir -p /app/var /data /config \
     && chown -R app:app /app /data /config
 
-# Caddy/FrankenPHP healthcheck (served by the Caddyfile, no app boot needed).
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+# Caddy/FrankenPHP healthcheck. start-period is generous to cover the
+# entrypoint bootstrap (composer install / migrations) on first boot.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --retries=5 \
     CMD curl --fail --silent http://127.0.0.1:80/healthz || exit 1
 
 ###########################################################################
@@ -105,6 +114,22 @@ RUN --mount=type=cache,target=/root/.composer \
         --no-autoloader
 
 ###########################################################################
+# Asset build stage (prod) — compile Webpack Encore assets with Node
+###########################################################################
+FROM node:22-bookworm-slim AS app_assets
+
+WORKDIR /app
+
+# Install JS deps first for layer caching (npm ci when a lockfile exists).
+COPY package.json package-lock.json* ./
+RUN npm ci 2>/dev/null || npm install
+
+# Build the production bundles into public/build.
+COPY webpack.config.js ./
+COPY assets ./assets
+RUN npm run build
+
+###########################################################################
 # Production image — optimized, no dev deps, non-root, cache warmed up
 ###########################################################################
 FROM app_base AS app_prod
@@ -115,11 +140,13 @@ COPY --from=app_vendor /app/vendor ./vendor
 # Copy the application source (respecting .dockerignore).
 COPY . .
 
-# Finalize: authoritative autoloader, run Flex auto-scripts (importmap:install,
-# assets:install), compile AssetMapper assets, warm the cache.
+# Bring in the compiled Webpack Encore assets (manifest.json + public/build).
+COPY --from=app_assets /app/public/build ./public/build
+
+# Finalize: authoritative autoloader, run Flex auto-scripts (assets:install),
+# warm the cache.
 RUN composer dump-autoload --no-dev --classmap-authoritative --optimize \
     && composer run-script --no-dev post-install-cmd \
-    && php bin/console asset-map:compile --env=prod --no-debug \
     && php bin/console cache:clear --env=prod --no-debug \
     && php bin/console cache:warmup --env=prod --no-debug \
     && chown -R app:app /app/var /app/public

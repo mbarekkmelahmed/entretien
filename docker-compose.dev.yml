@@ -48,6 +48,22 @@ services:
     networks:
       - app
 
+  # Webpack Encore — installs JS deps and rebuilds public/build on change.
+  node:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      NODE_ENV: development
+      # The host UID has no home in the image; give npm a writable cache.
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
+    command: sh -c "npm install && npm run watch"
+    volumes:
+      - ./:/app:rw
+    networks:
+      - app
+
 volumes:
   caddy_data:
   caddy_config:
