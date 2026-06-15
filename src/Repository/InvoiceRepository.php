@@ -52,6 +52,9 @@ class InvoiceRepository extends ServiceEntityRepository
         int $limit,
     ): Paginator {
         $qb = $this->createQueryBuilder('i')
+            ->addSelect('s', 'b')
+            ->innerJoin('i.supplier', 's')
+            ->innerJoin('i.business', 'b')
             ->andWhere('i.business = :business')
             ->setParameter('business', $business)
             ->orderBy('i.date', 'DESC')
