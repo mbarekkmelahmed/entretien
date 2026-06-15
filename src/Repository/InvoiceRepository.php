@@ -8,6 +8,7 @@ use App\Entity\Business;
 use App\Entity\Invoice;
 use App\Enum\InvoiceStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -33,5 +34,44 @@ class InvoiceRepository extends ServiceEntityRepository
             ->orderBy('i.date', 'DESC')
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Liste paginée et filtrée des factures d'une entreprise. Renvoie un
+     * {@see Paginator} (itérable + dénombrable) afin de calculer le total sans
+     * seconde requête côté appelant.
+     *
+     * @return Paginator<Invoice>
+     */
+    public function paginateForBusiness(
+        Business $business,
+        ?InvoiceStatus $status,
+        ?\DateTimeImmutable $from,
+        ?\DateTimeImmutable $to,
+        int $page,
+        int $limit,
+    ): Paginator {
+        $qb = $this->createQueryBuilder('i')
+            ->andWhere('i.business = :business')
+            ->setParameter('business', $business)
+            ->orderBy('i.date', 'DESC')
+            ->addOrderBy('i.id', 'DESC')
+            ->setFirstResult(max(0, ($page - 1) * $limit))
+            ->setMaxResults($limit);
+
+        if (null !== $status) {
+            $qb->andWhere('i.status = :status')->setParameter('status', $status);
+        }
+
+        if (null !== $from) {
+            $qb->andWhere('i.date >= :from')->setParameter('from', $from);
+        }
+
+        if (null !== $to) {
+            $qb->andWhere('i.date <= :to')->setParameter('to', $to);
+        }
+
+        // Pas de fetch-join de collection : le tri/limite porte sur la racine.
+        return new Paginator($qb->getQuery(), fetchJoinCollection: false);
     }
 }

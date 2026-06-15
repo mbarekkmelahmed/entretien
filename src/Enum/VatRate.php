@@ -43,4 +43,31 @@ enum VatRate: string
     {
         return (int) round($htCents * $this->rate() / 100);
     }
+
+    /**
+     * Liste des taux numériques autorisés (sert de source aux contraintes de
+     * validation {@see \Symfony\Component\Validator\Constraints\Choice}).
+     *
+     * @return list<float>
+     */
+    public static function rates(): array
+    {
+        return array_map(static fn (self $case): float => $case->rate(), self::cases());
+    }
+
+    /**
+     * Résout le taux numérique (ex. 5.5) vers le cas d'enum correspondant.
+     *
+     * @throws \ValueError si le taux n'est pas un taux de TVA autorisé
+     */
+    public static function fromRate(float $rate): self
+    {
+        foreach (self::cases() as $case) {
+            if ($case->rate() === $rate) {
+                return $case;
+            }
+        }
+
+        throw new \ValueError(sprintf('Taux de TVA invalide : %s.', $rate));
+    }
 }

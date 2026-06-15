@@ -16,6 +16,17 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
+
+        # API REST sans état : authentification HTTP Basic adossée à l'entité User.
+        # (Stub minimal pour rendre le BusinessVoter opérationnel ; l'authentification
+        # complète relève de l'Exercice 3.)
+        api:
+            pattern: ^/api
+            stateless: true
+            provider: app_user_provider
+            http_basic:
+                realm: 'Ingeneo API'
+
         main:
             lazy: true
             provider: app_user_provider
@@ -28,8 +39,9 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        # Toute requête API exige au minimum un utilisateur authentifié ;
+        # l'isolation par cabinet est ensuite assurée par le BusinessVoter.
+        - { path: ^/api, roles: ROLE_USER }
 
 when@test:
     security:

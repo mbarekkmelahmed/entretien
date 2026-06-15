@@ -12,6 +12,11 @@ framework:
     #esi: true
     #fragments: true
 
+    # L'API échange en snake_case (cf. exemples vat_rate, total_pages) alors que
+    # les propriétés PHP sont en camelCase : la conversion est centralisée ici.
+    serializer:
+        name_converter: 'serializer.name_converter.camel_case_to_snake_case'
+
 when@test:
     framework:
         test: true

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\AccountingEntry;
+use App\Entity\Invoice;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -25,6 +26,21 @@ class AccountingEntryRepository extends ServiceEntityRepository
      *
      * @return list<AccountingEntry>
      */
+    /**
+     * Écritures rattachées à une facture, ordonnées par séquence d'écriture.
+     *
+     * @return list<AccountingEntry>
+     */
+    public function findByInvoice(Invoice $invoice): array
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.invoice = :invoice')
+            ->setParameter('invoice', $invoice)
+            ->orderBy('e.sequence', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findForFec(int $businessId, int $year): array
     {
         $start = new \DateTimeImmutable(sprintf('%d-01-01', $year));

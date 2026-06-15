@@ -41,6 +41,17 @@ enum InvoiceStatus: string
     }
 
     /**
+     * Valeurs « backing » de tous les statuts (utile aux contraintes de
+     * validation et au filtrage de l'API).
+     *
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return array_map(static fn (self $case): string => $case->value, self::cases());
+    }
+
+    /**
      * Un statut terminal n'autorise plus aucune transition.
      */
     public function isFinal(): bool
