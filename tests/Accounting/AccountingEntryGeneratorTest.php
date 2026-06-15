@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Accounting;
 
+use App\Accounting\AccountingAggregator;
 use App\Accounting\AccountingEntryGenerator;
+use App\Accounting\ChartOfAccounts;
 use App\Accounting\Exception\InvoiceNotValidatedException;
 use App\Accounting\Exception\UnbalancedAccountingEntriesException;
 use App\Entity\AccountingEntry;
@@ -23,7 +25,10 @@ final class AccountingEntryGeneratorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->generator = new AccountingEntryGenerator();
+        $this->generator = new AccountingEntryGenerator(
+            new ChartOfAccounts(),
+            new AccountingAggregator()
+        );
     }
 
     /**
