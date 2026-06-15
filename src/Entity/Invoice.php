@@ -96,6 +96,7 @@ class Invoice
 
     public function setNumber(string $number): self
     {
+        $this->ensureNotPosted();
         $this->number = $number;
 
         return $this;
@@ -108,6 +109,7 @@ class Invoice
 
     public function setDate(\DateTimeImmutable $date): self
     {
+        $this->ensureNotPosted();
         $this->date = $date;
 
         return $this;
@@ -145,6 +147,7 @@ class Invoice
 
     public function setSupplier(Supplier $supplier): self
     {
+        $this->ensureNotPosted();
         $this->supplier = $supplier;
 
         return $this;
@@ -157,6 +160,7 @@ class Invoice
 
     public function setBusiness(Business $business): self
     {
+        $this->ensureNotPosted();
         $this->business = $business;
 
         return $this;
@@ -185,6 +189,7 @@ class Invoice
 
     public function addLine(InvoiceLine $line): self
     {
+        $this->ensureNotPosted();
         if (!$this->lines->contains($line)) {
             $this->lines->add($line);
             $line->setInvoice($this);
@@ -196,6 +201,7 @@ class Invoice
 
     public function removeLine(InvoiceLine $line): self
     {
+        $this->ensureNotPosted();
         if ($this->lines->removeElement($line)) {
             $this->recomputeTotals();
         }
@@ -221,5 +227,17 @@ class Invoice
         $this->totalTtcCents = $ht + $vat;
 
         return $this;
+    }
+
+    /**
+     * Garantit que la facture n'est pas encore comptabilisée avant toute modification.
+     *
+     * @throws \LogicException si la facture est au statut "Posted"
+     */
+    private function ensureNotPosted(): void
+    {
+        if (InvoiceStatus::Posted === $this->status) {
+            throw new \LogicException('Une facture comptabilisée (Posted) ne peut plus être modifiée afin de garantir l\'intégrité de la piste d\'audit.');
+        }
     }
 }
