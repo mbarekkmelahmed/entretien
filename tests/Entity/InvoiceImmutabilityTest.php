@@ -42,6 +42,7 @@ class InvoiceImmutabilityTest extends TestCase
 
     public function testCannotModifyNumberWhenPosted(): void
     {
+        $this->invoice->changeStatus(InvoiceStatus::ToValidate);
         $this->invoice->changeStatus(InvoiceStatus::Validated);
         $this->invoice->changeStatus(InvoiceStatus::Posted);
 
@@ -53,6 +54,7 @@ class InvoiceImmutabilityTest extends TestCase
 
     public function testCannotAddLineWhenPosted(): void
     {
+        $this->invoice->changeStatus(InvoiceStatus::ToValidate);
         $this->invoice->changeStatus(InvoiceStatus::Validated);
         $this->invoice->changeStatus(InvoiceStatus::Posted);
 
@@ -68,6 +70,7 @@ class InvoiceImmutabilityTest extends TestCase
         $line = new InvoiceLine('Desc', 1000, 1000, VatRate::Standard, '607000');
         $this->invoice->addLine($line);
 
+        $this->invoice->changeStatus(InvoiceStatus::ToValidate);
         $this->invoice->changeStatus(InvoiceStatus::Validated);
         $this->invoice->changeStatus(InvoiceStatus::Posted);
 
@@ -79,6 +82,7 @@ class InvoiceImmutabilityTest extends TestCase
 
     public function testCannotSetSupplierWhenPosted(): void
     {
+        $this->invoice->changeStatus(InvoiceStatus::ToValidate);
         $this->invoice->changeStatus(InvoiceStatus::Validated);
         $this->invoice->changeStatus(InvoiceStatus::Posted);
 
