@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Entity\AccountingEntry;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * @extends ServiceEntityRepository<AccountingEntry>
+ */
+class AccountingEntryRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, AccountingEntry::class);
+    }
+
+    /**
+     * Écritures d'une entreprise pour une année donnée, triées pour le FEC
+     * (par date puis numéro séquentiel). S'appuie sur l'index dénormalisé
+     * (business_id, entry_date).
+     *
+     * @return list<AccountingEntry>
+     */
+    public function findForFec(int $businessId, int $year): array
+    {
+        $start = new \DateTimeImmutable(sprintf('%d-01-01', $year));
+        $end = $start->modify('+1 year');
+
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.businessId = :businessId')
+            ->andWhere('e.entryDate >= :start')
+            ->andWhere('e.entryDate < :end')
+            ->setParameter('businessId', $businessId)
+            ->setParameter('start', $start)
+            ->setParameter('end', $end)
+            ->orderBy('e.entryDate', 'ASC')
+            ->addOrderBy('e.sequence', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+}

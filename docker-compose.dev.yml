@@ -32,6 +32,20 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
 
+  adminer:
+    image: adminer:latest
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: database
+      ADMINER_DESIGN: pepa-linha-dark
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+    networks:
+      - app
+
   redis:
     ports:
       - "${REDIS_PORT:-6379}:6379"
